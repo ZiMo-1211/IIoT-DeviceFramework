@@ -1,0 +1,169 @@
+{
+  "system": {
+    "name": "工业互联网设备监测与联动控制系统",
+    "version": "1.0.0",
+    "description": "支持动态设备注册与AI界面重构的IIoT框架",
+    "backend": "xiaozhi-esp32-server",
+    "backend_port": 8080
+  },
+  "layouts": {
+    "default": {
+      "name": "默认布局",
+      "columns": 3,
+      "rows": [
+        {"type": "header", "height": 10},
+        {"type": "grid", "columns": 3, "areas": [
+          ["sensors", "sensors", "status"],
+          ["sensors", "sensors", "charts"],
+          ["gauges", "gauges", "control"]
+        ]},
+        {"type": "footer", "height": 12}
+      ]
+    },
+    "expanded": {
+      "name": "扩展布局",
+      "columns": 4,
+      "rows": [
+        {"type": "header", "height": 10},
+        {"type": "grid", "columns": 4, "areas": [
+          ["sensors", "sensors", "sensors", "status"],
+          ["sensors", "sensors", "sensors", "status"],
+          ["gauges", "gauges", "charts", "control"],
+          ["gauges", "gauges", "charts", "control"]
+        ]},
+        {"type": "footer", "height": 12}
+      ]
+    }
+  },
+  "devices": [
+    {
+      "id": "sensor_10in1",
+      "name": "十合一环境传感器",
+      "type": "modbus_sensor",
+      "category": "environment",
+      "enabled": true,
+      "position": {"module": "sensors", "index": 0},
+      "protocol": {
+        "type": "modbus_tcp",
+        "host": "10.60.0.222",
+        "port": 502,
+        "slave_id": 1
+      },
+      "parameters": [
+        {"id": "co2", "name": "二氧化碳", "unit": "ppm", "register": 0, "scale": 1, "range": [450, 2000], "color": "#00e5ff"},
+        {"id": "tvoc", "name": "TVOC总挥发物", "unit": "mg/m³", "register": 1, "scale": 0.001, "range": [0, 2.0], "color": "#19f5c1"},
+        {"id": "formaldehyde", "name": "甲醛", "unit": "mg/m³", "register": 2, "scale": 0.001, "range": [0, 1.2], "color": "#ffd166"},
+        {"id": "pm25", "name": "PM2.5", "unit": "μg/m³", "register": 3, "scale": 1, "range": [0, 200], "color": "#ff5b6e"},
+        {"id": "humidity", "name": "湿度", "unit": "%RH", "register": 4, "scale": 0.015, "range": [20, 90], "color": "#00e5ff"},
+        {"id": "temperature", "name": "温度", "unit": "℃", "register": 5, "scale": 0.008, "range": [10, 40], "color": "#ffd166"},
+        {"id": "pm10", "name": "PM10", "unit": "μg/m³", "register": 6, "scale": 1, "range": [0, 300], "color": "#19f5c1"},
+        {"id": "pm1", "name": "PM1.0", "unit": "μg/m³", "register": 7, "scale": 1, "range": [0, 150], "color": "#ff5b6e"},
+        {"id": "light", "name": "光照度", "unit": "Lux", "register": 8, "scale": 1, "range": [0, 2000], "color": "#00e5ff"},
+        {"id": "noise", "name": "噪声", "unit": "dB", "register": 9, "scale": 0.01, "range": [30, 100], "color": "#ffd166"}
+      ],
+      "alarm_rules": {
+        "co2": {"warn": 1000, "critical": 1500},
+        "temperature": {"warn_low": 18, "warn_high": 30, "critical_low": 15, "critical_high": 35},
+        "humidity": {"warn_low": 30, "warn_high": 75, "critical_low": 25, "critical_high": 85},
+        "pm25": {"warn": 75, "critical": 115}
+      },
+      "dashboard": {
+        "display": "grid",
+        "chart_type": "line",
+        "show_trend": true,
+        "show_gauge": false
+      }
+    },
+    {
+      "id": "actuator_aimo",
+      "name": "执行器控制面板",
+      "type": "modbus_actuator",
+      "category": "control",
+      "enabled": true,
+      "position": {"module": "control", "index": 0},
+      "protocol": {
+        "type": "modbus_tcp",
+        "host": "10.60.0.223",
+        "port": 502,
+        "slave_id": 1
+      },
+      "outputs": {
+        "coils": [
+          {"id": "buzzer", "name": "蜂鸣器", "register": 0, "color": "#ff5b6e"},
+          {"id": "green_light", "name": "绿灯", "register": 1, "color": "#19f5c1"},
+          {"id": "yellow_light", "name": "黄灯", "register": 2, "color": "#ffd166"},
+          {"id": "red_light", "name": "红灯", "register": 3, "color": "#ff5b6e"}
+        ],
+        "analog": [
+          {"id": "brightness", "name": "小灯亮度", "register": 7, "range": [0, 100], "unit": "%"},
+          {"id": "fan", "name": "风扇转速", "register": 6, "range": [0, 100], "unit": "%"}
+        ]
+      },
+      "dashboard": {
+        "display": "control",
+        "show_sliders": true,
+        "show_status": true
+      }
+    },
+    {
+      "id": "gateway_xiaozhi",
+      "name": "小智语音网关",
+      "type": "xiaozhi_gateway",
+      "category": "voice",
+      "enabled": true,
+      "position": {"module": "status", "index": 0},
+      "protocol": {
+        "type": "websocket",
+        "host": "10.60.0.224",
+        "port": 8328
+      },
+      "capabilities": ["语音识别", "语音合成", "语义理解"],
+      "dashboard": {
+        "display": "status",
+        "show_connection": true,
+        "show_transcript": true
+      }
+    }
+  ],
+  "modules": [
+    {"id": "sensors", "name": "传感器数据", "type": "sensor_grid", "priority": 1},
+    {"id": "gauges", "name": "综合指数", "type": "gauge_chart", "priority": 2},
+    {"id": "charts", "name": "趋势分析", "type": "trend_chart", "priority": 3},
+    {"id": "control", "name": "联动控制", "type": "control_panel", "priority": 4},
+    {"id": "status", "name": "系统状态", "type": "status_panel", "priority": 5},
+    {"id": "alerts", "name": "告警队列", "type": "alert_list", "priority": 6}
+  ],
+  "scenes": [
+    {"id": "presentation", "name": "展示模式", "actions": [
+      {"device": "actuator_aimo", "output": "green_light", "value": true},
+      {"device": "actuator_aimo", "output": "brightness", "value": 62},
+      {"device": "actuator_aimo", "output": "fan", "value": 36}
+    ]},
+    {"id": "alert", "name": "告警模式", "actions": [
+      {"device": "actuator_aimo", "output": "buzzer", "value": true},
+      {"device": "actuator_aimo", "output": "red_light", "value": true},
+      {"device": "actuator_aimo", "output": "brightness", "value": 88},
+      {"device": "actuator_aimo", "output": "fan", "value": 72}
+    ]},
+    {"id": "quiet", "name": "静音模式", "actions": [
+      {"device": "actuator_aimo", "output": "brightness", "value": 20},
+      {"device": "actuator_aimo", "output": "fan", "value": 18}
+    ]},
+    {"id": "night", "name": "夜间模式", "actions": [
+      {"device": "actuator_aimo", "output": "brightness", "value": 5},
+      {"device": "actuator_aimo", "output": "fan", "value": 10},
+      {"device": "actuator_aimo", "output": "green_light", "value": true}
+    ]}
+  ],
+  "ai_reconstruction": {
+    "enabled": true,
+    "endpoint": "http://127.0.0.1:11434/api/generate",
+    "model": "qwen2.5:7b",
+    "prompt_template": "devices",
+    "layout_preferences": {
+      "style": "industrial",
+      "color_scheme": "dark",
+      "responsive": true
+    }
+  }
+}

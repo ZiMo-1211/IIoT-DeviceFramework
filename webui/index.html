@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>工业互联网设备监测与联动控制中控框架</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="dv-bg">
+    <div class="bg-layer bg-radial"></div>
+    <div class="bg-layer bg-grid"></div>
+    <div class="bg-layer bg-scan"></div>
+  </div>
+
+  <!-- ============ 吸顶导航栏（sticky） ============ -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-brand">
+      <span class="topbar-logo">◆</span>
+      <div class="topbar-title">
+        <strong>IIoT 中控框架</strong>
+        <small>多协议接入 · 智能分页 · AI 重构</small>
+      </div>
+    </div>
+    <nav class="topbar-nav" id="topNav">
+      <a class="nav-tab" data-page="overview">总览</a>
+      <a class="nav-tab" data-page="data" hidden>数据采集<span class="nav-badge" data-badge="data">0</span></a>
+      <a class="nav-tab" data-page="console" hidden>控制台<span class="nav-badge" data-badge="console">0</span></a>
+      <a class="nav-tab" data-page="devices">设备</a>
+      <a class="nav-tab" data-page="rules">规则</a>
+    </nav>
+    <div class="topbar-right">
+      <span class="status-pill" id="onlineBadge">在线</span>
+      <span id="versionTag" class="version-pill">v2.1.0</span>
+      <button class="act-btn ai" id="btnAi">✦ AI重构</button>
+    </div>
+  </header>
+
+  <!-- ============ 悬浮导航坞（floating） ============ -->
+  <nav class="float-nav" id="floatNav">
+    <button class="float-btn" data-page="overview" data-name="总览" title="总览">⌂</button>
+    <button class="float-btn" data-page="data" data-name="数据采集" title="数据采集" hidden>▤</button>
+    <button class="float-btn" data-page="console" data-name="控制台" title="控制台" hidden>◫</button>
+    <button class="float-btn" data-page="devices" data-name="设备管理" title="设备管理">⚙</button>
+    <button class="float-btn" data-page="rules" data-name="联动规则" title="联动规则">⚡</button>
+    <button class="float-btn ai-orb" id="btnAi2" data-name="AI 界面重构" title="AI 界面重构">✦</button>
+    <button class="float-toggle" id="floatToggle" data-name="收起/展开" title="收起/展开">»</button>
+  </nav>
+
+  <!-- ============ 页面容器（hash 路由） ============ -->
+  <main id="appMain">
+
+    <!-- ========== 总览页（设备少时的单屏大屏） ========== -->
+    <section class="page page-overview" id="page-overview">
+      <div class="screen-wrap">
+        <section class="screen-16x9">
+          <header class="dv-panel dv-header">
+            <div class="header-block header-brand">
+              <p class="brand-kicker">INDUSTRIAL INTERNET DATAV</p>
+              <h1>工业互联网设备监测与联动控制中控大屏</h1>
+              <p class="brand-sub">IIoT Device Monitoring &amp; Linkage Control</p>
+            </div>
+
+            <div class="header-block header-meta">
+              <div class="meta-row meta-row-time">
+                <span id="wallClock" class="meta-clock">----年--月--日 --:--:--</span>
+              </div>
+              <div class="meta-row meta-row-info">
+                <span id="updatedAt" class="meta-text">更新时间: --</span>
+              </div>
+              <div class="meta-row meta-row-actions">
+                <button class="act-btn" id="btnDevices">⚙ 设备管理</button>
+                <button class="act-btn ai" id="btnAiOv">✦ AI界面重构</button>
+              </div>
+            </div>
+          </header>
+
+          <section class="dv-main" id="dvMain">
+            <section class="ov-override-stage" id="ovOverrideStage"></section>
+            <section class="dv-col dv-left">
+              <article class="dv-panel panel-block sensors-block">
+                <div class="panel-head">
+                  <h2>工业现场传感器</h2>
+                  <p>边缘实时采集与状态感知</p>
+                </div>
+                <div id="sensorGrid" class="sensor-grid"></div>
+                <div id="extraSensorStrip" class="extra-strip" hidden></div>
+              </article>
+
+              <article class="dv-panel panel-block quality-block">
+                <div class="panel-head">
+                  <h2>边缘数据质量</h2>
+                  <p>异常计数与采集完整率</p>
+                </div>
+                <div class="quality-grid">
+                  <div class="quality-card">
+                    <p>异常指标</p>
+                    <h3 id="qualityAnomalyCount">0</h3>
+                    <span>项</span>
+                  </div>
+                  <div class="quality-card">
+                    <p>完整率</p>
+                    <h3 id="qualityCompleteness">100%</h3>
+                    <span id="qualityCompletenessSub">10/10</span>
+                  </div>
+                </div>
+                <div class="quality-meter">
+                  <span id="qualityMeterFill" class="quality-meter-fill"></span>
+                </div>
+              </article>
+            </section>
+
+            <section class="dv-col dv-center">
+              <article class="dv-panel panel-block gauge-block">
+                <div class="panel-head">
+                  <h2>综合工况指数</h2>
+                  <p>工业环境主指标</p>
+                </div>
+                <div class="chart-shell chart-shell-gauge">
+                  <div class="side-stack side-left">
+                    <article class="side-card">
+                      <p>CO2</p>
+                      <strong id="gaugeSideCO2">--</strong>
+                      <span>ppm</span>
+                    </article>
+                    <article class="side-card">
+                      <p>温度</p>
+                      <strong id="gaugeSideTemp">--</strong>
+                      <span>℃</span>
+                    </article>
+                  </div>
+                  <div id="gaugeChart" class="chart chart-gauge"></div>
+                  <div class="side-stack side-right">
+                    <article class="side-card">
+                      <p>湿度</p>
+                      <strong id="gaugeSideHum">--</strong>
+                      <span>%RH</span>
+                    </article>
+                    <article class="side-card">
+                      <p>噪声</p>
+                      <strong id="gaugeSideNoise">--</strong>
+                      <span>dB</span>
+                    </article>
+                  </div>
+                </div>
+              </article>
+
+              <article class="dv-panel panel-block trend-block">
+                <div class="panel-head">
+                  <h2>关键指标趋势</h2>
+                  <p>CO2 / 温度 / 湿度 / 噪声</p>
+                </div>
+                <div id="trendChart" class="chart chart-trend"></div>
+              </article>
+            </section>
+
+            <section class="dv-col dv-right">
+              <article class="dv-panel panel-block actuator-block">
+                <div class="panel-head">
+                  <h2>执行器联动占用</h2>
+                  <p>执行器状态与负载</p>
+                </div>
+                <div class="chart-shell chart-shell-actuator">
+                  <div class="side-stack side-left">
+                    <article class="side-card">
+                      <p>小灯亮度</p>
+                      <strong id="sideBrightness">--</strong>
+                      <span>目标值</span>
+                    </article>
+                    <article class="side-card">
+                      <p>风扇转速</p>
+                      <strong id="sideFan">--</strong>
+                      <span>目标值</span>
+                    </article>
+                  </div>
+                  <div id="actuatorChart" class="chart chart-actuator"></div>
+                  <div class="side-stack side-right">
+                    <article class="side-card">
+                      <p>激活执行器</p>
+                      <strong id="sideActiveCount">0/4</strong>
+                      <span>开关数量</span>
+                    </article>
+                    <article class="side-card">
+                      <p>联动占比</p>
+                      <strong id="sideActivePercent">0%</strong>
+                      <span>当前占用</span>
+                    </article>
+                  </div>
+                </div>
+              </article>
+
+              <article class="dv-panel panel-block control-block">
+                <div class="panel-head">
+                  <h2>设备联动控制台</h2>
+                  <p>场景 / 开关 / 模拟量</p>
+                  <span class="panel-extra" id="overviewExtraActHint" hidden></span>
+                </div>
+
+                <div class="scene-wrap">
+                  <button class="scene-btn" data-scene="presentation">展示模式</button>
+                  <button class="scene-btn" data-scene="alert">告警模式</button>
+                  <button class="scene-btn" data-scene="quiet">静音模式</button>
+                </div>
+
+                <div id="coilWrap" class="coil-wrap"></div>
+
+                <div class="range-block">
+                  <div class="range-title">
+                    <span>小灯亮度</span>
+                    <strong id="brightnessValue">0%</strong>
+                  </div>
+                  <input id="brightnessRange" type="range" min="0" max="100" value="0" />
+                </div>
+
+                <div class="range-block">
+                  <div class="range-title">
+                    <span>风扇转速</span>
+                    <strong id="fanValue">0%</strong>
+                  </div>
+                  <input id="fanRange" type="range" min="0" max="100" value="0" />
+                </div>
+              </article>
+
+              <div id="extraActuatorStrip" class="extra-strip" hidden></div>
+            </section>
+          </section>
+
+          <footer class="dv-panel dv-footer">
+            <div class="footer-grid">
+              <section class="footer-segment">
+                <div class="panel-head panel-head-inline">
+                  <h2>工业告警队列</h2>
+                  <p>阈值触发与联动事件</p>
+                </div>
+                <ul id="alertList" class="alert-list"></ul>
+              </section>
+
+              <section class="footer-segment">
+                <div class="panel-head panel-head-inline">
+                  <h2>工业事件日志</h2>
+                  <p>控制回执与系统事件追踪</p>
+                </div>
+                <ul id="logList" class="log-list"></ul>
+              </section>
+
+              <section class="footer-segment">
+                <div class="panel-head panel-head-inline">
+                  <h2>联动规则引擎</h2>
+                  <p>IF 阈值 THEN 执行器</p>
+                </div>
+                <ul id="ruleList" class="rule-list"></ul>
+              </section>
+            </div>
+          </footer>
+        </section>
+      </div>
+    </section>
+
+    <!-- ========== 数据采集页（数据设备多时） ========== -->
+    <section class="page page-data" id="page-data" hidden>
+      <header class="page-head dv-panel">
+        <div>
+          <h2>数据采集</h2>
+          <p>数据设备较多时自动分页至此展示，卡片按告警状态置顶排序</p>
+        </div>
+        <div class="page-head-tools">
+          <span class="status-pill" id="dataPageCount">0 台设备</span>
+          <button class="act-btn" id="btnAddSensor">+ 添加数据设备</button>
+          <button class="act-btn" id="btnBatchFromData">批量注册</button>
+        </div>
+      </header>
+      <div class="dev-grid" id="dataGrid"></div>
+      <div class="load-more" id="dataLoadMore" hidden>
+        <button class="act-btn" id="btnDataMore">加载更多设备</button>
+      </div>
+    </section>
+
+    <!-- ========== 控制台页（控制设备多时） ========== -->
+    <section class="page page-console" id="page-console" hidden>
+      <header class="page-head dv-panel">
+        <div>
+          <h2>控制台</h2>
+          <p>控制设备较多时自动分页至此展示，每台执行器一张操作面板</p>
+        </div>
+        <div class="page-head-tools">
+          <span class="status-pill" id="consolePageCount">0 台设备</span>
+          <button class="act-btn" id="btnAddActuator">+ 添加控制设备</button>
+        </div>
+      </header>
+      <div class="dev-grid ctrl-grid" id="consoleGrid"></div>
+    </section>
+
+    <!-- ========== 设备注册表页 ========== -->
+    <section class="page page-devices" id="page-devices" hidden>
+      <header class="page-head dv-panel">
+        <div>
+          <h2>设备注册表</h2>
+          <p>唯一数据源：新增/编辑/删除设备，选择连接协议（模拟 / MQTT / Modbus 网关）</p>
+        </div>
+        <div class="page-head-tools">
+          <select id="protoFilter" class="mini-select">
+            <option value="all">全部协议</option>
+            <option value="sim">本地模拟</option>
+            <option value="mqtt">MQTT</option>
+            <option value="modbus">Modbus 网关</option>
+          </select>
+          <button class="act-btn" id="btnAddDevice">+ 添加设备</button>
+          <button class="act-btn" id="btnBatch">批量注册</button>
+          <button class="act-btn" id="btnResetAll">重置演示数据</button>
+        </div>
+      </header>
+      <div class="device-grid" id="deviceGrid"></div>
+    </section>
+
+    <!-- ========== 联动规则页 ========== -->
+    <section class="page page-rules" id="page-rules" hidden>
+      <header class="page-head dv-panel">
+        <div>
+          <h2>联动规则引擎</h2>
+          <p>IF 数据设备参数 阈值 THEN 控制设备输出，可开关自动执行</p>
+        </div>
+        <div class="page-head-tools">
+          <span class="status-pill" id="rulePageCount">0 条规则</span>
+        </div>
+      </header>
+      <div class="rule-builder dv-panel">
+        <div class="builder-grid">
+          <label class="form-item">数据设备
+            <select id="ruleDevice"></select>
+          </label>
+          <label class="form-item">参数
+            <select id="ruleParam"></select>
+          </label>
+          <label class="form-item">条件
+            <select id="ruleOp">
+              <option>&gt;</option><option>&lt;</option><option>&gt;=</option><option>&lt;=</option><option>==</option>
+            </select>
+          </label>
+          <label class="form-item">阈值
+            <input id="ruleValue" type="number" value="100" />
+          </label>
+          <label class="form-item">执行设备
+            <select id="ruleAct"></select>
+          </label>
+          <label class="form-item">输出
+            <select id="ruleOut"></select>
+          </label>
+          <label class="form-item">动作值
+            <input id="ruleActVal" type="number" value="1" />
+          </label>
+          <label class="form-item chk">自动执行
+            <input id="ruleAuto" type="checkbox" />
+          </label>
+          <button class="act-btn ai" id="btnAddRule">+ 添加规则</button>
+        </div>
+      </div>
+      <div class="rule-table" id="ruleTable"></div>
+    </section>
+  </main>
+
+  <!-- ============ 设备添加/编辑弹窗 ============ -->
+  <div class="modal-mask" id="deviceModal" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="deviceModalTitle">添加设备</h2>
+        <button class="modal-x" data-close="deviceModal">✕</button>
+      </div>
+      <div class="modal-body form-body">
+        <div class="form-grid">
+          <label class="form-item">名称
+            <input id="fName" placeholder="如：1号温湿度传感器" />
+          </label>
+          <label class="form-item">类型
+            <select id="fType">
+              <option value="sensor">数据设备（传感器）</option>
+              <option value="actuator">控制设备（执行器）</option>
+            </select>
+          </label>
+          <label class="form-item">模板
+            <select id="fTemplate"></select>
+          </label>
+          <label class="form-item">安装位置
+            <input id="fLocation" placeholder="如：1号车间 3号工位" />
+          </label>
+          <label class="form-item">连接协议
+            <select id="fProtocol">
+              <option value="sim">本地模拟（Sim）</option>
+              <option value="mqtt">MQTT over WebSocket</option>
+              <option value="modbus">Modbus 网关（预留）</option>
+            </select>
+          </label>
+          <label class="form-item">描述
+            <input id="fDesc" placeholder="备注信息" />
+          </label>
+        </div>
+
+        <div id="mqttFields" class="mqtt-fields" hidden>
+          <div class="form-grid">
+            <label class="form-item span-2">Broker 地址
+              <input id="fBroker" placeholder="wss://broker.emqx.io:8084/mqtt" />
+            </label>
+            <label class="form-item">ClientId
+              <input id="fClientId" placeholder="留空自动生成" />
+            </label>
+            <label class="form-item">用户名
+              <input id="fUser" />
+            </label>
+            <label class="form-item">密码
+              <input id="fPass" type="password" />
+            </label>
+            <label class="form-item span-2">订阅主题（数据上行）
+              <input id="fTopic" placeholder="iiot/dev/+/data，支持 + # 通配符" />
+            </label>
+            <label class="form-item span-2" id="fCtrlTopicWrap">控制主题（指令下行，执行器用）
+              <input id="fCtrlTopic" placeholder="iiot/dev/aimo/cmd，留空则用订阅主题" />
+            </label>
+            <label class="form-item">数据字段
+              <input id="fField" placeholder="JSON 字段名，留空=整条数值" />
+            </label>
+            <label class="form-item">QoS
+              <select id="fQos">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+              </select>
+            </label>
+          </div>
+          <div class="mqtt-test-row">
+            <button class="modal-btn" id="btnTestConn">连接测试</button>
+            <span id="mqttTestResult" class="mqtt-test-result"></span>
+          </div>
+        </div>
+
+        <div id="modbusFields" class="mqtt-fields" hidden>
+          <p class="modal-tip">Modbus TCP 需本地网关转发（浏览器无法直连 Modbus 端口）：架构上已预留「协议网关」接入点，后续由运行于现场的网关把 Modbus 寄存器转成 MQTT/WS 推送。当前可先用「本地模拟」体验完整流程。</p>
+        </div>
+
+        <div class="ai-actions">
+          <button class="modal-btn primary" id="btnSaveDevice">保存设备</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 批量注册弹窗 ============ -->
+  <div class="modal-mask" id="batchModal" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>批量注册设备</h2>
+        <button class="modal-x" data-close="batchModal">✕</button>
+      </div>
+      <div class="modal-body form-body">
+        <p class="modal-tip">一次注册多台同类设备，用于演示「数据设备/控制设备多了自动分页」。设备超过分页阈值后，导航与悬浮坞会自动出现「数据采集 / 控制台」页面。</p>
+        <div class="form-grid">
+          <label class="form-item">模板
+            <select id="fBatchTpl"></select>
+          </label>
+          <label class="form-item">数量
+            <input id="fBatchCount" type="number" min="1" max="300" value="12" />
+          </label>
+          <label class="form-item">名称前缀
+            <input id="fBatchPrefix" value="新设备" />
+          </label>
+          <label class="form-item">协议
+            <select id="fBatchProto">
+              <option value="sim">本地模拟</option>
+              <option value="mqtt">MQTT</option>
+            </select>
+          </label>
+          <label class="form-item span-2" id="fBatchBrokerWrap">Broker（MQTT 批量用）
+            <input id="fBatchBroker" placeholder="wss://broker.emqx.io:8084/mqtt" />
+          </label>
+          <label class="form-item span-2" id="fBatchTopicWrap">主题前缀（MQTT 批量用）
+            <input id="fBatchTopicBase" placeholder="iiot/batch" />
+          </label>
+        </div>
+        <div class="ai-actions">
+          <button class="modal-btn primary" id="btnBatchGo">开始注册</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ AI 界面重构弹窗 ============ -->
+  <div class="modal-mask" id="aiModal" hidden>
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <h2>✦ AI 界面重构</h2>
+        <button class="modal-x" data-close="aiModal">✕</button>
+      </div>
+      <div class="modal-body ai-body">
+        <div class="ai-left">
+          <label class="ai-label">① 设备与属性（勾选要放进页面的测点 / 输出）</label>
+          <div class="ai-pick ai-pick-tree" id="aiDevicePick"></div>
+
+          <label class="ai-label">② 风格框架</label>
+          <div class="ai-styles" id="aiStylePick"></div>
+
+          <label class="ai-label">③ 重构目标</label>
+          <div class="ai-target">
+            <label class="radio"><input type="radio" name="aiTarget" value="overview" checked> 重构「总览」内容区</label>
+            <label class="radio"><input type="radio" name="aiTarget" value="new"> 新建导航页面</label>
+          </div>
+          <div class="ai-newname" id="aiNewPageRow" hidden>
+            <input id="aiNewPageName" maxlength="14" placeholder="新页面名称，如：机加工车间看板" />
+          </div>
+
+          <label class="ai-label">④ 重构需求（可选，写进方案与提示词）</label>
+          <textarea id="aiPrompt" rows="3" placeholder="例：突出温度和 CO2，控制项集中放右侧，越简洁越好……"></textarea>
+
+          <div class="ai-actions">
+            <button class="modal-btn primary" id="btnGenerate">生成重构方案</button>
+            <button class="modal-btn" id="btnResetAi">恢复初始</button>
+          </div>
+        </div>
+        <div class="ai-right">
+          <div class="ai-empty" id="aiResultEmpty">
+            <div class="ai-orb">✦</div>
+            <p>勾选设备与属性 → 选风格框架 → 定目标，点「生成重构方案」。</p>
+            <p class="muted">本地排版引擎即时出页：可重构「总览」内容区，或在导航栏新建一个可命名页面；同时产出可发云端大模型的提示词草稿。</p>
+          </div>
+          <div class="ai-result" id="aiResult" hidden>
+            <div class="ai-sec-title">页面规划（新建 / 保留的页面）</div>
+            <div class="ai-plan" id="aiPlan"></div>
+            <div class="ai-sec-title">变更清单</div>
+            <ul class="ai-changes" id="aiChanges"></ul>
+            <div class="ai-sec-title">发送给云端 AI 的提示词（草案）
+              <button class="modal-btn mini" id="btnCopyPrompt">复制</button>
+            </div>
+            <pre class="ai-prompt" id="aiPromptOut"></pre>
+            <div class="ai-actions">
+              <button class="modal-btn primary" id="btnApplyLayout">应用到框架</button>
+            </div>
+          </div>
+          <div class="ai-manage" id="aiPageManage"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="./vendor/echarts.min.js"></script>
+  <script src="./js/lib/mqtt.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
